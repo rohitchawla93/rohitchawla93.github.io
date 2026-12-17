@@ -4,80 +4,146 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rohit Chawla</title>
-<meta name="claude:search" content="Personal website of Rohit Chawla, who researches nonsmooth dynamics. Opens with a live impact oscillator: drag along a bifurcation diagram to change the driving frequency and watch the orbit change. Covers research, papers, builds, a YouTube channel and contact links, in burgundy and sky blue.">
-<meta name="description" content="Rohit Chawla studies nonsmooth dynamics: systems that hit, switch and stick. Research, papers, builds and videos.">
+<meta name="claude:search" content="Academic website of Rohit Chawla, covering nonlinear and nonsmooth dynamics, vibration, bifurcation theory, robotics, control and AI. Opens with a live impact oscillator driven from its bifurcation diagram, then research figures, a live path planner, papers and projects.">
+<meta name="description" content="Rohit Chawla, PhD. Nonlinear dynamics, vibration and bifurcation theory, with applications in robotics, control and AI.">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
 <a class="skip" href="#research">Skip to content</a>
-
-<header class="hero" id="top">
+<header class="top">
+  <a class="name" href="#top">Rohit Chawla</a>
   <nav aria-label="Main">
-    <a href="#research">Research</a>
-    <a href="#papers">Papers</a>
-    <a href="#builds">Builds</a>
-    <a href="#videos">Videos</a>
-    <a href="#contact">Contact</a>
+    <a href="#research">Research</a><a href="#robotics">Robotics and AI</a><a href="#projects">Projects</a><a href="#papers">Publications</a><a href="#contact">Contact</a>
   </nav>
-
-  <div class="hero-grid">
-    <div class="intro">
-      <h1>Rohit Chawla</h1>
-      <p class="lead">I study what happens when smooth motion hits a wall.</p>
-      <p>Machines rattle, switch and collide, and the usual equations stop working at the moment of contact. My PhD at University College Dublin was about predicting what comes next. I now work at IMR.</p>
-    </div>
-
-    <figure class="orbit">
-      <canvas id="orbit" role="img" aria-label="Live phase portrait of a driven mass bouncing off a wall"></canvas>
-      <figcaption>A driven mass bouncing off a wall. Across: distance from the wall. Up: velocity.</figcaption>
-    </figure>
-  </div>
-
-  <div class="tuner">
-    <p class="readout"><label for="omega">Drag to change how fast the mass is driven</label> <output id="state" for="omega"></output></p>
-    <div class="strip">
-      <img src="assets/img/bifurcation.png" alt="Bifurcation diagram of the impact oscillator, with bands of chaos between windows of regular motion" width="1600" height="410">
-      <span class="cursor" id="cursor"></span>
-      <input id="omega" type="range" min="0.35" max="1.3" step="0.001" value="0.75">
-    </div>
-    <p class="note">Each column shows where the mass turns back at one driving frequency. Thin lines are motion that repeats. Dense bands are chaos.</p>
-  </div>
 </header>
+
+<div class="hero" id="top">
+  <div class="intro">
+    <h1>Nonlinear dynamics, vibration and robotics</h1>
+    <p class="lead">I am Rohit Chawla, a dynamicist working across theory, computation and experiment.</p>
+    <p>I specialise in nonsmooth dynamical systems: vibro-impact, switching and contact problems where trajectories meet a discontinuity boundary. I develop higher-order discontinuity mappings to predict their stability and discontinuity-induced bifurcations, and I build circuits and machines to test the theory. I hold a PhD from University College Dublin and work at IMR.</p>
+  </div>
+  <figure class="orbit">
+    <canvas id="orbit" role="img" aria-label="Live phase portrait of a harmonically forced impact oscillator"></canvas>
+    <figcaption>Phase portrait of a forced impact oscillator, computed live. Horizontal axis: displacement <i>x</i>. Vertical axis: velocity <i>ẋ</i>. The barrier is at <i>x</i> = 0.</figcaption>
+  </figure>
+</div>
+
+<div class="tuner">
+  <p class="readout"><label for="omega">Drag to vary the forcing frequency <i>ω</i></label> <output id="state" for="omega"></output></p>
+  <div class="strip">
+    <img src="assets/img/bifurcation.png" alt="Bifurcation diagram of the impact oscillator showing periodic windows between chaotic bands" width="1600" height="410">
+    <span class="cursor" id="cursor"></span>
+    <input id="omega" type="range" min="0.35" max="1.3" step="0.001" value="0.75">
+  </div>
+  <p class="note">Bifurcation diagram of <i>ẍ</i> + <i>x</i> = cos <i>ωt</i> with impact law <i>ẋ</i>⁺ = −<i>r ẋ</i>⁻ and <i>r</i> = 0.8. Each column plots the displacement maxima at steady state, for 0.35 ≤ <i>ω</i> ≤ 1.3.</p>
+</div>
 
 <main>
 <section id="research">
-  <h2>Hit or miss</h2>
-  <p class="wide">Take two almost identical motions heading for the same barrier. One hits. Does the other? The standard first-order method always says yes. Keep the next term in the expansion and the answer depends on the system, and sometimes it is no. That correction, the higher-order transverse discontinuity mapping, is the core of my thesis.</p>
+  <div class="head"><h2>Research</h2>
+  <p>Piecewise-smooth systems show bifurcations that have no counterpart in smooth dynamics: grazing, period-adding cascades and abrupt transitions to chaos. My work gives the tools to predict them, and tests those predictions numerically and in the laboratory.</p></div>
 
-  <figure class="miss">
-    <svg viewBox="0 0 1000 300" role="img" aria-label="Two nearby paths approach a barrier. One strikes it and rebounds, the other turns back just before reaching it.">
-      <rect class="wall" x="0" y="236" width="1000" height="64"/>
-      <path class="a" d="M40 40 C200 120 330 200 430 236 C520 190 700 90 960 30"/>
-      <path class="b" d="M40 14 C240 110 360 206 500 206 C640 206 760 130 960 72"/>
-      <circle class="a-dot" cx="430" cy="236" r="8"/>
-      <circle class="b-dot" cx="500" cy="206" r="8"/>
-      <text x="415" y="274" text-anchor="end">This one hits</text>
-      <text x="470" y="130" text-anchor="middle">This one misses</text>
-    </svg>
-    <figcaption>Schematic. A first-order estimate would send both paths into the barrier.</figcaption>
-  </figure>
+  <article class="theme">
+    <div class="text">
+      <h3>Higher-order transverse discontinuity mapping</h3>
+      <p>The stability of an impacting orbit is usually found with the saltation matrix, a first-order map of perturbations across the discontinuity boundary:</p>
+      <math display="block"><mi>S</mi><mo>=</mo><mo>∇</mo><mi>R</mi><mo>+</mo><mfrac><mrow><mo>(</mo><mi>F</mi><mo>(</mo><mi>R</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>−</mo><mo>∇</mo><mi>R</mi><mspace width=".15em"/><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mspace width=".15em"/><mo>∇</mo><msup><mi>H</mi><mi>T</mi></msup></mrow><mrow><mo>∇</mo><msup><mi>H</mi><mi>T</mi></msup><mspace width=".15em"/><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mfrac></math>
+      <p>Its flight time to the boundary is always real, so it predicts that every neighbouring trajectory impacts. Retaining second-order terms makes the flight time <i>δ</i> the root of a quadratic. When the roots are complex, the perturbed trajectory misses the barrier, as the exact solution confirms.</p>
+      <p>I derived these mappings for both hybrid and Filippov systems, with numerical procedures for the corresponding saltation and monodromy matrices.</p>
+    </div>
+    <div class="figs">
+      <figure><button type="button" class="zoom" aria-label="Enlarge figure: Phase portraits of two nearby trajectories, one of which misses the barrier"><img src="assets/img/flight-time.png" alt="Phase portraits of two nearby trajectories, one of which misses the barrier" width="1224" height="635" loading="lazy"></button><figcaption>(a) Two nearby trajectories and (b) a magnified view at the barrier. The first-order flight time is real and wrongly predicts a collision. The second-order one is complex. Thesis, Fig. 3.3(a, b).</figcaption></figure>
+      <figure><button type="button" class="zoom" aria-label="Enlarge figure: Surface plot of the quadratic flight time condition and its real and imaginary roots"><img src="assets/img/flight-surface.png" alt="Surface plot of the quadratic flight time condition and its real and imaginary roots" width="1542" height="830" loading="lazy"></button><figcaption>Flight-time condition for a Filippov system: (a) the surface G(δ, y₁) and its zero set, (b) higher-order and first-order roots. Thesis, Fig. 6.3.</figcaption></figure>
+    </div>
+  </article>
 
-  <div class="pair">
-    <article>
-      <img src="assets/img/basins.png" alt="Two-colour map of starting conditions, with interleaved stripes leading to two different motions" width="1000" height="840" loading="lazy">
-      <h3>Structures in a current</h3>
-      <p>Flow past a cylinder makes it vibrate. Put a wall nearby and it starts to collide. In this map every point is a starting condition: one colour settles into a motion that repeats each cycle, the other into one that repeats every second cycle. Nearby starts can end up in different places.</p>
-    </article>
-    <article>
-      <img src="assets/img/circuit.jpg" alt="Breadboard circuit with numbered components used in the experiment" width="1000" height="1142" loading="lazy">
-      <h3>The same physics on a breadboard</h3>
-      <p>Mechanical impact rigs are hard to build cleanly, so we built an electronic equivalent. A comparator plays the part of the wall by switching the circuit at a set voltage. It showed the period-one, period-two and period-three motions the theory predicts.</p>
-    </article>
+  <article class="theme">
+    <div class="text">
+      <h3>Discontinuity-induced bifurcations and stability</h3>
+      <p>I compute Floquet multipliers and Lyapunov spectra for systems whose Jacobian is undefined at impact, by composing state transition matrices with the mapping at each discontinuity.</p>
+      <p>Multipliers leaving the unit circle mark the loss of stability of periodic orbits, and a positive largest Lyapunov exponent identifies chaos. Both agree with bifurcation diagrams computed independently.</p>
+    </div>
+    <div class="figs">
+      <figure><button type="button" class="zoom" aria-label="Enlarge figure: Bifurcation diagram of an impact oscillator above its Lyapunov spectrum"><img src="assets/img/bifurcation-lyapunov.png" alt="Bifurcation diagram of an impact oscillator above its Lyapunov spectrum" width="1309" height="1077" loading="lazy"></button><figcaption>(a) Bifurcation diagram of the impact oscillator and (b) its Lyapunov spectrum. Thesis, Fig. 3.15.</figcaption></figure>
+      <figure><button type="button" class="zoom" aria-label="Enlarge figure: Floquet multipliers plotted in the complex plane against forcing frequency with a unit cylinder"><img src="assets/img/floquet.png" alt="Floquet multipliers plotted in the complex plane against forcing frequency with a unit cylinder" width="1325" height="695" loading="lazy"></button><figcaption>Floquet multipliers in the complex plane against forcing frequency. Stable periodic orbits lie inside the unit cylinder. Thesis, Fig. 3.23.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="theme">
+    <div class="text">
+      <h3>Vortex-induced vibration with impact</h3>
+      <p>A bluff body in cross-flow sheds vortices that drive it into oscillation. I model the structure as a linear oscillator coupled to a Van der Pol wake oscillator, with a rigid barrier limiting its motion.</p>
+      <p>Varying the reduced velocity and the barrier distance reveals period-adding cascades separated by chaotic bands, and coexisting attractors with interleaved basins of attraction. The work appears in <i>Physics of Fluids</i>.</p>
+    </div>
+    <div class="figs">
+      <figure><button type="button" class="zoom" aria-label="Enlarge figure: Schematic of a cylinder in cross-flow with a rigid barrier"><img src="assets/img/viv-schematic.png" alt="Schematic of a cylinder in cross-flow with a rigid barrier" width="1447" height="563" loading="lazy"></button><figcaption>The fluid-structure interaction model with a rigid barrier. Thesis, Fig. 4.1.</figcaption></figure>
+      <figure><button type="button" class="zoom" aria-label="Enlarge figure: Bifurcation diagrams and phase portraits for the vibrating cylinder"><img src="assets/img/viv-bifurcation.png" alt="Bifurcation diagrams and phase portraits for the vibrating cylinder" width="1465" height="1397" loading="lazy"></button><figcaption>Bifurcation diagrams under varying reduced velocity, with phase portraits of period-2, 3, 4 and 8 orbits. Thesis, Fig. 4.2.</figcaption></figure>
+      <div class="two">
+      <figure><button type="button" class="zoom" aria-label="Enlarge figure: Two-parameter map of periodicity against reduced velocity and barrier position"><img src="assets/img/viv-periodicity.png" alt="Two-parameter map of periodicity against reduced velocity and barrier position" width="911" height="925" loading="lazy"></button><figcaption>Periodicity over reduced velocity and barrier position. Thesis, Fig. 4.4.</figcaption></figure>
+      <figure><button type="button" class="zoom" aria-label="Enlarge figure: Basins of attraction of period-1 and period-2 orbits"><img src="assets/img/viv-basins.png" alt="Basins of attraction of period-1 and period-2 orbits" width="934" height="915" loading="lazy"></button><figcaption>Basins of attraction of coexisting orbits. Thesis, Fig. 4.3.</figcaption></figure>
+      </div>
+    </div>
+  </article>
+
+  <article class="theme">
+    <div class="text">
+      <h3>Experiments on nonsmooth systems</h3>
+      <p>Mechanical impact rigs excite higher modes that obscure the dynamics of interest. I used an electronic analogue instead: two LCR circuits with a comparator-controlled switch, equivalent to an oscillator striking a pre-compressed soft barrier.</p>
+      <p>Phase portraits recorded on the oscilloscope show period-1, period-2 and period-3 orbits as the input voltage varies, in qualitative agreement with the theory.</p>
+    </div>
+    <div class="figs">
+      <div class="two">
+      <figure><button type="button" class="zoom" aria-label="Enlarge figure: Breadboard implementation of the switching LCR circuit"><img src="assets/img/circuit.jpg" alt="Breadboard implementation of the switching LCR circuit" width="1000" height="1142" loading="lazy"></button><figcaption>Circuit implementation, with comparator, multiplexer and op-amps. Thesis, Fig. 6.19.</figcaption></figure>
+      <figure><button type="button" class="zoom" aria-label="Enlarge figure: Experimental and numerical bifurcation diagrams of the circuit"><img src="assets/img/experiment-bifurcation.png" alt="Experimental and numerical bifurcation diagrams of the circuit" width="1268" height="1756" loading="lazy"></button><figcaption>Bifurcation diagrams: (a) experiment, (b) numerics. Thesis, Fig. 6.22.</figcaption></figure>
+      </div>
+      <figure><button type="button" class="zoom" aria-label="Enlarge figure: Four oscilloscope phase portraits showing period 1, 3, 2 and 1 orbits"><img src="assets/img/scope-portraits.png" alt="Four oscilloscope phase portraits showing period 1, 3, 2 and 1 orbits" width="1519" height="1432" loading="lazy"></button><figcaption>Measured phase portraits at input voltages of 347, 360, 394 and 800 mV. Thesis, Fig. 6.21.</figcaption></figure>
+    </div>
+  </article>
+</section>
+
+<section id="robotics" class="tint">
+  <div class="head"><h2>Robotics, control and AI</h2>
+  <p>A foot strike, a closing gripper and a slipping wheel are all hybrid dynamical systems. I am interested in bringing nonsmooth dynamics into the way robots are modelled, planned and controlled.</p></div>
+  <div class="robo">
+    <figure>
+      <canvas id="rrt" role="img" aria-label="A rapidly exploring random tree growing around obstacles until it finds a path to the goal"></canvas>
+      <figcaption>A rapidly exploring random tree (RRT) searching for a collision-free path, computed live. <button type="button" id="replan">Plan again</button></figcaption>
+    </figure>
+    <dl>
+      <div><dt>Path planning</dt><dd>Sampling-based search and motion through cluttered spaces.</dd></div>
+      <div><dt>Control theory</dt><dd>Feedback and stability for systems with contact, friction and switching.</dd></div>
+      <div><dt>Neural networks and AI</dt><dd>Learning governing equations from data and combining learned models with known physics.</dd></div>
+      <div><dt>Vibration analysis</dt><dd>Reading the state of a machine from its nonlinear response.</dd></div>
+    </dl>
   </div>
 </section>
 
-<section id="papers">
-  <h2>Papers</h2>
+<section id="projects">
+  <div class="head"><h2>Projects</h2>
+  <p>Hardware and code, from robots to analogue circuits.</p></div>
+  <!-- To add a project, copy one <li> below and edit the text. An <img> can go inside it. -->
+  <div class="proj">
+    <div><h3>Robots</h3><ul>
+      <li><b>Two-link robot arm</b> Inverse kinematics with Arduino and Python control.</li>
+      <li><b>Ball-balancing platform</b> 3RRS parallel manipulator with camera feedback and PID control.</li>
+    </ul></div>
+    <div><h3>Nonsmooth experiments</h3><ul>
+      <li><b>Electronic impact oscillator</b> A switching LCR circuit that reproduces discontinuity-induced bifurcations.</li>
+      <li><b>Teaching demonstrations</b> Chain fountain, gyroscopes and rotating platforms.</li>
+    </ul></div>
+    <div><h3>Electronics</h3><ul>
+      <li><b>Comparator-switched analogue circuits</b> Op-amps, comparators and multiplexers used to realise piecewise-smooth vector fields.</li>
+    </ul></div>
+    <div><h3>Numerical tools</h3><ul>
+      <li><b>Stability of nonsmooth orbits</b> Floquet multipliers and Lyapunov spectra with higher-order saltation matrices.</li>
+      <li><b>Pseudo-arclength continuation</b> Following solution branches through folds and bifurcations.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="papers" class="tint">
+  <div class="head"><h2>Publications and awards</h2></div>
   <ol class="papers">
     <li><span class="yr">2025</span><div><h3><a href="https://arxiv.org/abs/2506.18379">Higher-order transverse discontinuity mapping in Filippov systems: analysis and experimental validation using an electronic circuit</a></h3><p>R. Chawla, S. Seth, A. Rounak, V. Pakrashi. <i>arXiv preprint</i></p></div></li>
     <li><span class="yr">2024</span><div><h3><a href="https://research.birmingham.ac.uk/en/publications/wake-induced-response-of-vibro-impacting-systems-2/">Wake-induced response of vibro-impacting systems</a></h3><p>R. Chawla, A. Rounak, C. Bose, V. Pakrashi. <i>Physics of Fluids</i> 36, 127148. <a href="https://arxiv.org/abs/2305.04284">Free version</a></p></div></li>
@@ -88,39 +154,21 @@
     <li><span class="yr">2019</span><div><h3><a href="https://doi.org/10.1140/epjb/e2019-100340-6">Quantum dynamics from fixed points and their stability</a></h3><p>R. Chawla, J. K. Bhattacharjee. <i>European Physical Journal B</i> 92. <a href="https://arxiv.org/abs/1906.11963">Free version</a></p></div></li>
     <li><span class="yr">2019</span><div><h3><a href="https://arxiv.org/abs/1904.00975">Quantum fluctuations stabilize an inverted pendulum</a></h3><p>R. Chawla, S. Paul, J. K. Bhattacharjee. <i>arXiv preprint</i></p></div></li>
   </ol>
-  <p><a href="https://scholar.google.com/citations?user=U3V8774AAAAJ&amp;hl=en">All papers on Google Scholar</a></p>
-</section>
-
-<section id="builds">
-  <h2>Builds and teaching</h2>
-  <p class="wide">I like dynamics you can pick up, plug in or knock over.</p>
-  <dl>
-    <div><dt>Two-link robot arm</dt><dd>Inverse kinematics, driven from Arduino and Python.</dd></div>
-    <div><dt>Ball-balancing platform</dt><dd>A 3RRS parallel manipulator with printed joints, camera feedback and PID control.</dd></div>
-    <div><dt>Continuation tools</dt><dd>Code that follows solution branches around folds and through bifurcations.</dd></div>
-    <div><dt>Classroom experiments</dt><dd>Chain fountains, gyroscopes and rotating platforms for teaching applied dynamics.</dd></div>
-  </dl>
+  <p><a href="https://scholar.google.com/citations?user=U3V8774AAAAJ&amp;hl=en">Full list on Google Scholar</a></p>
 </section>
 </main>
 
-<section class="band" id="videos">
-  <div>
-    <h2>Off the clock</h2>
-    <p class="wide">My YouTube channel, Deeper, has PC gameplay, benchmarks and worked problems in physics and maths.</p>
-    <a class="button" href="https://www.youtube.com/@deeper1993">Watch on YouTube</a>
-  </div>
-</section>
-
 <footer id="contact">
-  <h2>Get in touch</h2>
-  <p class="wide">I am happy to talk about nonlinear dynamics, experiments, robotics or a problem that rattles.</p>
-  <p class="mail"><a href="mailto:rohit.chawla93@gmail.com">rohit.chawla93@gmail.com</a></p>
+  <div><h2>Contact</h2>
+  <p>I welcome collaborations in nonlinear dynamics, vibration, robotics and control.</p>
+  <p class="mail"><a href="mailto:rohit.chawla93@gmail.com">rohit.chawla93@gmail.com</a></p></div>
   <ul>
     <li><a href="https://scholar.google.com/citations?user=U3V8774AAAAJ&amp;hl=en">Google Scholar</a></li>
     <li><a href="https://github.com/rohitchawla93">GitHub</a></li>
-    <li><a href="https://www.youtube.com/@deeper1993">YouTube</a></li>
+    <li><a href="https://www.youtube.com/@deeper1993">YouTube: physics, maths and PC gaming</a></li>
   </ul>
 </footer>
+<dialog id="viewer" aria-label="Enlarged figure"><button type="button" id="shut">Close</button><img alt=""></dialog>
 <script src="assets/js/main.js"></script>
 </body>
 </html>
