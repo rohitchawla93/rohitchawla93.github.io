@@ -114,18 +114,13 @@ if (typeof document !== 'undefined') {
       dot(s.x, s.y, s.RB * k, ink);
     }
     {
-      const [w, h] = fit(pv, pc), l = 30, b = h - 30, Y0 = .3, Y1 = 1.3, VM = 4.4;
-      const X = y => l + (y - Y0) / (Y1 - Y0) * (w - l - 8), Y = v => b / 2 - v / VM * (b / 2 - 4);
-      pc.lineWidth = 1; pc.strokeStyle = line; pc.beginPath(); pc.moveTo(l, 4); pc.lineTo(l, b); pc.lineTo(w, b); pc.moveTo(l, Y(0)); pc.lineTo(w, Y(0)); pc.stroke();
-      pc.fillStyle = soft; pc.font = `400 15px ${col('--body')}`;
-      pc.textAlign = 'right'; pc.fillText('Ball height', w - 4, h - 9); pc.textAlign = 'left';
-      pc.save(); pc.translate(19, b / 2); pc.rotate(-Math.PI / 2); pc.textAlign = 'center'; pc.fillText('Ball velocity', 0, 0); pc.restore();
+      const [w, h] = fit(pv, pc), g = axes(pc, { x: 0, y: 0, w, h }, { x: [.3, 1.3], y: [-4.5, 4.5], xl: 'Ball height (m)', yl: 'Ball velocity (m/s)' }, n => col('--' + n)), X = g.X, Y = g.Y;
       // the period-one orbit the robot aims for
       const lo = s.REST + s.RB, V = Math.sqrt(2 * s.G * s.RISE);
       pc.setLineDash([4, 5]); pc.strokeStyle = soft; pc.beginPath();
       for (let i = 0; i <= 60; i++) { const v = V - 2 * V * i / 60; pc.lineTo(X(lo + (V * V - v * v) / 2 / s.G), Y(v)); }
       pc.closePath(); pc.stroke(); pc.setLineDash([]);
-      pc.save(); pc.beginPath(); pc.rect(l, 0, w - l, b); pc.clip();
+      pc.save(); pc.beginPath(); pc.rect(g.l, g.t, g.r - g.l, g.b - g.t); pc.clip();
       pc.strokeStyle = accent; pc.lineWidth = 2; pc.lineJoin = 'round';
       const n = trail.length, B = 10;
       for (let i = 0; i < B; i++) {

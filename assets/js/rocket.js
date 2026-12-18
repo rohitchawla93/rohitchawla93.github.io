@@ -136,20 +136,12 @@ if (typeof document !== 'undefined') {
   }, tick);
 
   const side = stage(pv, (cx, w, h, col) => {
-    cx.font = `400 15px ${col('body')}`;
-    const panel = (y0, ht, name, x, y, xl, zero) => {
-      const l = 10, rr = w - 10, t = y0 + 26, b = y0 + ht - 22;
-      cx.fillStyle = col('ink'); cx.fillText(name, l, y0 + 16); cx.strokeStyle = col('line'); cx.lineWidth = 1; cx.strokeRect(l, t, rr - l, b - t);
-      const Z = t + zero * (b - t); cx.beginPath(); cx.moveTo(l, Z); cx.lineTo(rr, Z); cx.stroke();
-      cx.fillStyle = col('soft'); cx.textAlign = 'right'; cx.fillText(xl, rr, b + 17); cx.textAlign = 'left';
-      cx.save(); cx.beginPath(); cx.rect(l, t, rr - l, b - t); cx.clip();
-      for (const m in runs) { cx.globalAlpha = m === r.mode ? 1 : .55; cx.strokeStyle = HUES[m]; cx.lineWidth = m === r.mode ? 3 : 2; cx.beginPath(); runs[m].forEach(p => cx.lineTo(l + x(p) * (rr - l), t + y(p) * (b - t))); cx.stroke(); }
-      cx.restore(); cx.globalAlpha = 1;
-    };
-    const half = (h - 26) / 2;
-    panel(26, half, 'Descent speed against height', p => 1 - p[0] / 110, p => .08 + -p[1] / 34, 'Height falls to the pad', .08);
-    panel(26 + half, half, 'Tilt over time', p => p[2] / 20, p => .5 - p[3] / 1, 'Time', .5);
-    let x = 10; for (const m in runs) { cx.fillStyle = HUES[m]; cx.fillRect(x, 8, 16, 5); cx.fillStyle = col('ink'); cx.fillText(NAMES[m], x + 22, 16); x += 76; }
+    const half = (h - 22) / 2, end = Math.max(20, ...Object.values(runs).map(v => v.length ? Math.ceil(v[v.length - 1][2] / 5) * 5 : 0));
+    legend(cx, 58, 16, Object.keys(runs).map(m => [NAMES[m], HUES[m]]), col);
+    const a = axes(cx, { x: 0, y: 20, w, h: half }, { x: [0, 110], y: [-25, 10], xl: 'Height above pad (m)', yl: 'Vertical velocity (m/s)' }, col);
+    const b = axes(cx, { x: 0, y: 20 + half, w, h: half }, { x: [0, end], y: [-30, 30], yt: [-30, -15, 0, 15, 30], xl: 'Time (s)', yl: 'Tilt (°)' }, col);
+    const all = (g, fn) => g.clip(() => { for (const m in runs) { cx.globalAlpha = m === r.mode ? 1 : .55; g.line(runs[m].map(fn), HUES[m], m === r.mode ? 2.6 : 1.8); } cx.globalAlpha = 1; });
+    all(a, p => [p[0], p[1]]); all(b, p => [p[2], p[3] * 180 / Math.PI]);
   });
 
   for (const m of ['you', 'pid', 'lqr']) $('fly' + m).addEventListener('click', () => launch(m));

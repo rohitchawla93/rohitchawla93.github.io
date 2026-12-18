@@ -48,11 +48,10 @@
   function draw() {
     const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
     cx.clearRect(0, 0, W, H);
-    const wall = 26, floor = H - 34;
-    const px = x => wall + x / 2.75 * (W - wall - 16);
-    const py = v => floor / 2 - v / 2.7 * (floor / 2 - 4);
+    const ax = axes(cx, { x: 0, y: 0, w: W, h: H - 34 }, { x: [-0.12, 2.75], y: [-2.7, 2.7], xl: 'Displacement, x (dimensionless)', yl: 'Velocity, ẋ (dimensionless)' }, n => col('--' + n));
+    const px = ax.X, py = ax.Y, wall = px(0);
     cx.fillStyle = col('--wall');
-    cx.fillRect(0, 0, wall, H);
+    cx.fillRect(ax.l, ax.t, wall - ax.l, ax.b - ax.t); cx.fillRect(ax.l, H - 32, wall - ax.l, 32);
     cx.lineWidth = 1.5; cx.lineJoin = 'round';
     const bands = 8, n = trail.length, size = Math.ceil(n / bands);
     for (let b = 0; b < bands; b++) {
@@ -71,7 +70,7 @@
     dot(px(osc.x), py(osc.v), 5);
     // the mass itself, sliding along the floor
     cx.strokeStyle = col('--soft');
-    cx.beginPath(); cx.moveTo(wall, H - 4); cx.lineTo(W, H - 4); cx.stroke();
+    cx.beginPath(); cx.moveTo(wall, H - 4); cx.lineTo(ax.r, H - 4); cx.stroke();
     dot(px(osc.x) + 11, H - 16, 11);
   }
 

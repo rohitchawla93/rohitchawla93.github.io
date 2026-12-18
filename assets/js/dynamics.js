@@ -35,8 +35,8 @@
   let osc, w0, orbit, dots, next;
   const st = stage(document.getElementById('pn'), (cx, w, h, col) => {
     const xs = orbit.map(p => p[0]), vs = orbit.map(p => p[1]), hi = Math.max(...xs), vm = Math.max(...vs.map(Math.abs));
-    const X = x => 24 + x / hi * (w - 44), Y = v => h / 2 - v / vm * (h / 2 - 14);
-    cx.fillStyle = col('band'); cx.fillRect(0, 0, 14, h);
+    const g = axes(cx, { x: 0, y: 0, w, h }, { x: [-hi * .05, hi * 1.06], y: [-vm * 1.1, vm * 1.1], xl: 'Displacement, x (−)', yl: 'Velocity, ẋ (−)', nx: 4, ny: 4 }, col), X = g.X, Y = g.Y;
+    cx.fillStyle = col('band'); cx.fillRect(g.l, g.t, X(0) - g.l, g.b - g.t);
     cx.strokeStyle = col('accent'); cx.lineWidth = 2; cx.globalAlpha = .75; cx.beginPath(); orbit.forEach(p => cx.lineTo(X(p[0]), Y(p[1]))); cx.stroke(); cx.globalAlpha = 1;
     cx.fillStyle = '#b3456a'; dots.forEach(p => { cx.beginPath(); cx.arc(X(p[0]), Y(p[1]), 5, 0, 7); cx.fill(); });
     cx.fillStyle = col('ink'); cx.beginPath(); cx.arc(X(osc.x), Y(osc.v), 6, 0, 7); cx.fill();
@@ -53,19 +53,13 @@
   pick('p1');
 }
 {
-  // 3. A bouncing ball above its velocity trace: every impact is a jump
-  const T = 1.1, G = 2 / (T / 2) / (T / 2); let t = 0;
-  const vel = u => 1 - 2 * ((u % T + T) % T) / T;
+  // 3. A ball bouncing 0.5 m high, with perfect rebounds, above its velocity: every impact is a jump
+  const G = 9.81, V = Math.sqrt(2 * G * .5), T = 2 * V / G, SPAN = 2; let t = SPAN;
+  const at = u => { const k = (u % T + T) % T; return [V * k - G * k * k / 2, V - G * k]; };
   stage(document.getElementById('jump'), (cx, w, h, col) => {
-    const floor = h * .52, u = (t % T) / T, y = 4 * u * (1 - u), x = w - 46;
-    cx.strokeStyle = col('soft'); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(10, floor); cx.lineTo(w - 10, floor); cx.stroke();
-    cx.strokeStyle = col('accent'); cx.lineWidth = 1.6; cx.globalAlpha = .4; cx.beginPath();
-    const s = (w - 70) / 3.4; for (let q = 0; q <= 240; q++) { const a = t - 3.4 * q / 240, b = (a % T + T) % T / T; cx.lineTo(x - 3.4 * q / 240 * s, floor - 11 - 4 * b * (1 - b) * (floor - 30)); } cx.stroke(); cx.globalAlpha = 1;
-    cx.fillStyle = col('ink'); cx.beginPath(); cx.arc(x, floor - 11 - y * (floor - 30), 10, 0, 7); cx.fill();
-    const mid = h * .79, amp = h * .15; cx.font = `400 15px ${col('body')}`;
-    cx.strokeStyle = col('line'); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(10, mid); cx.lineTo(w - 10, mid); cx.stroke();
-    cx.strokeStyle = '#b3456a'; cx.lineWidth = 2.5; cx.beginPath(); for (let q = 0; q <= 400; q++) cx.lineTo(x - 3.4 * q / 400 * s, mid - amp * vel(t - 3.4 * q / 400)); cx.stroke();
-    cx.beginPath(); cx.fillStyle = '#b3456a'; cx.arc(x, mid - amp * vel(t), 5, 0, 7); cx.fill();
-    cx.fillStyle = col('ink'); cx.fillText('Height', 10, 18); cx.fillText('Velocity', 10, floor + 20);
-  }, dt => { t += dt * .6; }).paint();
+    const x = [-SPAN, .12], a = axes(cx, { x: 0, y: 0, w, h: h / 2 }, { x, y: [0, .62], xl: 'Time from now (s)', yl: 'Height (m)', ny: 3 }, col), b = axes(cx, { x: 0, y: h / 2, w, h: h / 2 }, { x, y: [-4, 4], xl: 'Time from now (s)', yl: 'Velocity (m/s)', ny: 4 }, col);
+    const pts = Array.from({ length: 601 }, (_, i) => [-SPAN + i / 600 * SPAN, ...at(t - SPAN + i / 600 * SPAN)]), now = at(t);
+    a.clip(() => a.line(pts, col('accent'))); b.clip(() => b.line(pts.map(p => [p[0], p[2]]), '#b3456a'));
+    cx.fillStyle = col('ink'); cx.beginPath(); cx.arc(a.X(0), a.Y(now[0]), 6, 0, 7); cx.fill(); cx.fillStyle = '#b3456a'; cx.beginPath(); cx.arc(b.X(0), b.Y(now[1]), 4.5, 0, 7); cx.fill();
+  }, dt => { t += dt * .5; }).paint();
 }

@@ -1,8 +1,9 @@
 /* Six-axis arm. Pick a point and it moves there, tool pointing down.
-   Geometry: Denavit-Hartenberg parameters with the proportions of a UR5e-class arm (metres).
+   Geometry: Denavit-Hartenberg parameters of the Universal Robots UR5e (metres).
    Inverse kinematics: damped least squares on position and tool direction. */
 function makeArm() {
-  const D = [.1625, 0, 0, .1333, .0997, .0996], A = [0, -.425, -.3922, 0, 0, 0], AL = [Math.PI / 2, 0, 0, Math.PI / 2, -Math.PI / 2, 0];
+  const FLANGE = .0996, TOOL = .13;       // gripper length beyond the flange
+  const D = [.1625, 0, 0, .1333, .0997, FLANGE + TOOL], A = [0, -.425, -.3922, 0, 0, 0], AL = [Math.PI / 2, 0, 0, Math.PI / 2, -Math.PI / 2, 0];
   const add = (a, b, k = 1) => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const norm = a => Math.hypot(...a);
@@ -67,114 +68,78 @@ function makeArm() {
     }
     return out;
   }
-  return { fk, ik, reach, joint, line, HOME, add, N };
+  return { D, A, AL, TOOL, fk, ik, reach, joint, line, HOME, add, N };
 }
 
 if (typeof document !== 'undefined') {
-  const $ = id => document.getElementById(id), arm = makeArm(), cv = $('six'), pv = $('joints');
-  const RMIN = .28, RMAX = .68;
-  let q = [...arm.HOME], target = arm.fk(q).p, plan = null, other = null, t = 1, T = 1, mode = 'joint', yaw = -.75, pitch = .42, trail = [];
-  const tip = p => arm.fk(p).p;
-  let view = {};
+  const $ = id => document.getElementById(id), arm = makeArm(), cv = $('six'), T = window.THREE, RMIN = .28, RMAX = .7;
+  const HUES = ['#14202e', '#1559b0', '#4aa3df', '#0f7a66', '#d08a1d', '#b3456a'];
+  let q = [...arm.HOME], target = arm.fk(q).p, plan = null, t = 1, dur = 1, mode = 'joint', speeds = [];
+  const tip = p => arm.fk(p).p, joints = [], frames = [];
+  const world = stage3d(cv, { eye: [1.65, -1.87, 1.36], look: [0, 0, .27], size: .8, grid: .2, tick });
 
-  function project(p) {
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const x = p[0] * cy - p[1] * sy, y = p[0] * sy + p[1] * cy, z = p[2] - .3;
-    const depth = 2.7 + y * cp - z * sp, up = z * cp + y * sp, k = view.f / depth;
-    return [view.w / 2 + x * k, view.h * .52 - up * k, depth, k];
+  let done, ahead, rival, goal;
+  if (world) {
+    const { scene, mat, mesh } = world, HALF = Math.PI / 2;
+    // the official UR5e description: joint origins (xyz, rpy) and the offset of each visual mesh
+    const load = (name, parent, p, r) => { const g = new T.Group(); g.position.set(...p); g.rotation.set(...r, 'ZYX'); parent.add(g); const raw = b => Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer;
+      for (const part of UR5E[name]) { const v = Float32Array.from(new Int16Array(raw(part.v)), x => x / 20000); let geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(v, 3)); geo.setIndex(new T.BufferAttribute(new Uint16Array(raw(part.i)), 1)); geo = T.toCreasedNormals(geo, .6); mesh(geo, mat(part.c, part.c === '#d1d1d1' ? .38 : .55, part.c === '#d1d1d1' ? .25 : 0), g); } };
+    const joint = (parent, p, r) => { const f = new T.Group(); f.position.set(...p); f.rotation.set(...r, 'ZYX'); parent.add(f); const g = new T.Group(); f.add(g); joints.push(g); return g; };
+    load('base', scene, [0, 0, 0], [0, 0, Math.PI]);
+    const j1 = joint(scene, [0, 0, .1625], [0, 0, 0]), j2 = joint(j1, [0, 0, 0], [HALF, 0, 0]), j3 = joint(j2, [-.425, 0, 0], [0, 0, 0]), j4 = joint(j3, [-.3922, 0, .1333], [0, 0, 0]), j5 = joint(j4, [0, -.0997, 0], [HALF, 0, 0]), j6 = joint(j5, [0, .0996, 0], [HALF, Math.PI, Math.PI]);
+    load('shoulder', j1, [0, 0, 0], [0, 0, Math.PI]); load('upperarm', j2, [0, 0, .138], [HALF, 0, -HALF]); load('forearm', j3, [0, 0, .007], [HALF, 0, -HALF]);
+    load('wrist1', j4, [0, 0, -.127], [HALF, 0, 0]); load('wrist2', j5, [0, 0, -.0997], [0, 0, 0]); load('wrist3', j6, [0, -.0005, -.0989], [HALF, 0, 0]);
+    // a plain two-finger gripper, 130 mm from flange to fingertip
+    const dark = mat('#2b323b', .6), steel = mat('#b8c2cc', .35, .5);
+    mesh(new T.CylinderGeometry(.034, .034, .02, 32), steel, j6, [0, 0, .01], [HALF, 0, 0]); mesh(new T.BoxGeometry(.088, .05, .05), dark, j6, [0, 0, .045]);
+    for (const s of [-1, 1]) { mesh(new T.BoxGeometry(.012, .026, .06), steel, j6, [.03 * s, 0, .1]); mesh(new T.BoxGeometry(.006, .022, .026), dark, j6, [.022 * s, 0, .115]); }
+    scene.updateMatrixWorld(true);
+    [scene, ...joints].forEach((g, i) => { const f = world.triad(g, i === 6 ? .12 : .14); f.visible = false; if (i === 6) f.position.z = arm.TOOL; frames.push(f); });
+    const ring = world.line('#4c5c6e', 1.5, .02); ring.set(Array.from({ length: 97 }, (_, i) => [RMAX * Math.cos(i * Math.PI / 48), RMAX * Math.sin(i * Math.PI / 48), .002]));
+    done = world.line('#1559b0', 4.5); ahead = world.line('#1559b0', 2, .02); rival = world.line('#8a94a0', 2, .008);
+    goal = new T.Group(); const pink = new T.MeshBasicMaterial({ color: '#b3456a' }); goal.add(new T.Mesh(new T.SphereGeometry(.011, 20, 14), pink)); const halo = new T.Mesh(new T.TorusGeometry(.034, .003, 10, 40), pink); goal.add(halo); goal.post = new T.Mesh(new T.CylinderGeometry(.0018, .0018, 1, 8), pink); goal.post.rotation.x = HALF; goal.add(goal.post); scene.add(goal);
+    window.urcheck = () => { joints.forEach((g, i) => { g.rotation.z = q[i]; }); scene.updateMatrixWorld(true); const v = new T.Vector3(0, 0, arm.TOOL).applyMatrix4(j6.matrixWorld); return Math.hypot(v.x - tip(q)[0], v.y - tip(q)[1], v.z - tip(q)[2]); };
   }
-  function pick(mx, my, h) {                 // where does this pixel meet the plane z = h?
-    const a = (mx - view.w / 2) / view.f, b = (view.h * .52 - my) / view.f, cp = Math.cos(pitch), sp = Math.sin(pitch), z = h - .3;
-    const y = (b * (2.7 - z * sp) - z * cp) / (sp - b * cp); if (sp - b * cp < .02) return null;
-    const x = a * (2.7 + y * cp - z * sp), cy = Math.cos(yaw), sy = Math.sin(yaw);
-    return [x * cy + y * sy, -x * sy + y * cy, h];
-  }
+  const pose = () => { joints.forEach((g, i) => { g.rotation.z = q[i]; }); if (world && plan) { done.visible = t > 0; done.geometry.instanceCount = Math.max(1, Math.ceil(t * arm.N)); world.paint(); } };
 
   function go(p) {
+    if (!world) return;
+    q = q.map((v, i) => i === 0 || i === 5 ? v - 2 * Math.PI * Math.round(v / 2 / Math.PI) : v);
     const r = Math.hypot(p[0], p[1]) || 1e-6, k = Math.max(RMIN, Math.min(RMAX, r)) / r;
-    target = [p[0] * k, p[1] * k, p[2]];
-    const j = arm.joint(q, target), l = arm.line(q, target);
-    plan = mode === 'line' && l ? l : j; other = plan === l ? j : l;
+    target = [p[0] * k, p[1] * k, p[2]]; const j = arm.joint(q, target), l = arm.line(q, target); plan = mode === 'line' && l ? l : j; const other = plan === l ? j : l;
     if (!plan) { $('sixsay').textContent = 'The arm cannot reach that point. Try another.'; return; }
-    const turn = Math.max(...q.map((v, i) => Math.abs(plan[arm.N][i] - v)));
-    T = Math.max(1.4, turn / .9); t = 0; trail = [tip(q)];
-    const far = plan.reduce((s, v, i) => i ? s + Math.hypot(...arm.add(tip(v), tip(plan[i - 1]), -1)) : 0, 0);
-    const at = `x ${target[0].toFixed(2)}, y ${target[1].toFixed(2)}, z ${target[2].toFixed(2)} m`;
-    $('sixsay').textContent = mode === 'line' && !l ? `No straight line to ${at}: it passes too close to the base. Using a joint move.`
-      : `${plan === l ? 'Straight line' : 'Joint move'} to ${at}. Path length ${far.toFixed(2)} m.`;
-    main.on = true; side.paint();
+    const top = Math.max(...plan.slice(1).map((v, i) => Math.max(...v.map((a, n) => Math.abs(a - plan[i][n])))));
+    dur = Math.max(1.6, top * arm.N / 1.75); t = 0;      // keep every joint below about 100 degrees per second
+    const D = 180 / Math.PI; speeds = plan.map((v, i) => { const a = plan[Math.max(0, i - 1)], b = plan[Math.min(arm.N, i + 1)], h = (Math.min(arm.N, i + 1) - Math.max(0, i - 1)) * dur / arm.N; return v.map((_, n) => (b[n] - a[n]) / h * D); });
+    const pts = plan.map(tip); done.set(pts); ahead.set(pts); rival.set(other ? other.map(tip) : []);
+    goal.position.set(...target); goal.post.scale.y = target[2]; goal.post.position.z = -target[2] / 2;
+    const far = pts.reduce((s, v, i) => i ? s + Math.hypot(...arm.add(v, pts[i - 1], -1)) : 0, 0), mm = target.map(v => (v * 1000).toFixed(0).replace('-', '−'));
+    $('sixsay').textContent = mode === 'line' && !l ? `No straight line to that point: it passes too close to the base. Using a joint move.` : `${plan === l ? 'Straight line' : 'Joint move'} to (${mm.join(', ')}) mm. Path ${(far * 1000).toFixed(0)} mm in ${dur.toFixed(1)} s.`;
+    world.on = true; pose(); side.paint();
   }
   function tick(dt) {
-    if (!plan || t >= 1) return;
-    t = Math.min(1, t + dt / T);
-    const f = t * arm.N, i = Math.min(arm.N - 1, Math.floor(f)), u = f - i;
-    q = plan[i].map((v, k) => v + (plan[i + 1][k] - v) * u); trail.push(tip(q)); side.paint();
+    if (!plan || t >= 1) return false;
+    t = Math.min(1, t + dt / dur); const f = t * arm.N, i = Math.min(arm.N - 1, Math.floor(f)), u = f - i;
+    q = plan[i].map((v, k) => v + (plan[i + 1][k] - v) * u); pose(); side.paint();
   }
-
-  const main = stage(cv, (cx, w, h, col) => {
-    view = { w, h, f: Math.min(w, h * 1.25) * 1.42 };
-    const path = (pts, c, wd, dash = []) => { cx.strokeStyle = c; cx.lineWidth = wd; cx.setLineDash(dash); cx.beginPath(); pts.forEach(p => { const a = project(p); cx.lineTo(a[0], a[1]); }); cx.stroke(); cx.setLineDash([]); };
-    const ring = r => Array.from({ length: 73 }, (_, i) => [r * Math.cos(i * Math.PI / 36), r * Math.sin(i * Math.PI / 36), 0]);
-    cx.fillStyle = col('tint'); cx.beginPath(); ring(RMAX).forEach(p => { const a = project(p); cx.lineTo(a[0], a[1]); }); cx.fill();
-    for (let i = -4; i <= 4; i++) { path([[i * .2, -.8, 0], [i * .2, .8, 0]], col('line'), 1); path([[-.8, i * .2, 0], [.8, i * .2, 0]], col('line'), 1); }
-    path(ring(RMAX), col('soft'), 1.2, [4, 5]);
-
-    const f = arm.fk(q), o = f.o, z = f.z, out = arm.add, OFF = .135;
-    const P = [o[0], o[1], out(o[1], z[1], OFF), out(o[2], z[1], OFF), out(o[2], z[1], .01), out(o[3], z[1], .01), o[4], o[5], o[6]];
-    cx.globalAlpha = .14; path(P.map(p => [p[0], p[1], 0]), col('ink'), 14); cx.globalAlpha = 1;
-    // target with a drop line to the floor
-    path([target, [target[0], target[1], 0]], '#b3456a', 1.5, [3, 4]);
-    if (other) path(other.map(tip), col('soft'), 1.5, [2, 6]);
-    if (plan) path(plan.map(tip), col('accent'), 2, [7, 6]);
-    if (trail.length > 1) path(trail, col('accent'), 4);
-
-    const parts = [], seg = (a, b, r, c) => parts.push({ d: (project(a)[2] + project(b)[2]) / 2, go() { const p = project(a), s = project(b); cx.strokeStyle = c; cx.lineWidth = r * (p[3] + s[3]); cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(s[0], s[1]); cx.stroke(); } });
-    const ball = (a, r, c) => parts.push({ d: project(a)[2] - .03, go() { const p = project(a); cx.fillStyle = c; cx.beginPath(); cx.arc(p[0], p[1], r * p[3], 0, 7); cx.fill(); } });
-    const band = col('band'), acc = col('accent'), pale = '#8fb4de';
-    seg(P[0], P[1], .062, band); seg(P[1], P[2], .055, band); seg(P[2], P[3], .045, pale); seg(P[3], P[4], .046, band); seg(P[4], P[5], .036, pale);
-    seg(P[5], P[6], .036, band); seg(P[6], P[7], .034, acc); seg(P[7], P[8], .03, band);
-    ball(P[2], .056, band); ball(P[3], .048, acc); ball(P[5], .038, acc);
-    for (const s of [-1, 1]) { const a = out(o[6], f.X, .028 * s); seg(o[6], a, .012, col('ink')); seg(a, out(a, z[6], .055), .01, col('ink')); }
-    parts.sort((a, b) => b.d - a.d).forEach(p => p.go());
-    const g = project(target); cx.strokeStyle = '#b3456a'; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(g[0], g[1], 9, 0, 7); cx.moveTo(g[0] - 14, g[1]); cx.lineTo(g[0] + 14, g[1]); cx.moveTo(g[0], g[1] - 14); cx.lineTo(g[0], g[1] + 14); cx.stroke();
-  }, tick);
-
-  const names = ['Base', 'Shoulder', 'Elbow', 'Wrist 1', 'Wrist 2', 'Wrist 3'];
-  const side = stage(pv, (cx, w, h, col) => {
-    const row = h / 6, l = 78, r = w - 58;
-    cx.font = `400 15px ${col('body')}`;
-    for (let i = 0; i < 6; i++) {
-      const y = i * row, vals = plan ? plan.map(p => p[i]) : [q[i], q[i]], lo = Math.min(...vals), hi = Math.max(...vals), mid = (lo + hi) / 2, span = Math.max(hi - lo, .35);
-      const Y = v => y + row / 2 - (v - mid) / span * (row - 18), X = u => l + u * (r - l);
-      cx.strokeStyle = col('line'); cx.lineWidth = 1; if (i) { cx.beginPath(); cx.moveTo(8, y); cx.lineTo(w - 8, y); cx.stroke(); }
-      cx.fillStyle = col('ink'); cx.fillText(names[i], 8, y + row / 2 + 5);
-      cx.strokeStyle = col('line'); cx.lineWidth = 2; cx.beginPath(); vals.forEach((v, k) => cx.lineTo(X(k / (vals.length - 1)), Y(v))); cx.stroke();
-      if (plan) { cx.strokeStyle = col('accent'); cx.lineWidth = 2.5; cx.beginPath(); for (let k = 0; k <= t * arm.N; k++) cx.lineTo(X(k / arm.N), Y(plan[k][i])); cx.lineTo(X(t), Y(q[i])); cx.stroke(); }
-      cx.fillStyle = col('ink'); cx.beginPath(); cx.arc(X(plan ? t : 1), Y(q[i]), 4, 0, 7); cx.fill();
-      cx.textAlign = 'right'; cx.fillText(Math.round(q[i] * 180 / Math.PI) + '°', w - 8, y + row / 2 + 5); cx.textAlign = 'left';
-    }
+  const side = stage($('joints'), (cx, w, h, col) => {
+    const D = 180 / Math.PI, half = (h - 24) / 2, rows = plan || [q, q], T1 = plan ? dur : 1, flat = rows.flat().map(v => v * D), sp = speeds.flat();
+    const pad = (a, s) => { const lo = Math.min(...a), hi = Math.max(...a), m = Math.max((hi - lo) * .08, 5); return [Math.floor((lo - m) / s) * s, Math.ceil((hi + m) / s) * s]; };
+    legend(cx, 58, 16, HUES.map((c, i) => ['q' + '₁₂₃₄₅₆'[i], c]), col);
+    const a = axes(cx, { x: 0, y: 18, w, h: half }, { x: [0, T1], y: pad(flat, 45), xl: 'Time (s)', yl: 'Joint angle (°)' }, col), b = axes(cx, { x: 0, y: 18 + half, w, h: half }, { x: [0, T1], y: speeds.length ? pad(sp, 20) : [-100, 100], xl: 'Time (s)', yl: 'Joint speed (°/s)' }, col);
+    const n = Math.floor(t * arm.N);
+    const each = (g, data, k) => g.clip(() => { HUES.forEach((c, i) => { cx.globalAlpha = .22; g.line(data.map((v, j) => [j / arm.N * T1, v[i] * k]), c, 1.5); cx.globalAlpha = 1; g.line(data.slice(0, n + 1).map((v, j) => [j / arm.N * T1, v[i] * k]), c, 2.2); }); cx.strokeStyle = col('soft'); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(g.X(t * T1), g.t); cx.lineTo(g.X(t * T1), g.b); cx.stroke(); });
+    if (plan) { each(a, plan, D); each(b, speeds, 1); }
   });
 
-  let hold = null;
-  cv.addEventListener('pointerdown', e => { hold = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false }; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', e => {
-    if (!hold) return; const dx = e.clientX - hold.x, dy = e.clientY - hold.y;
-    if (Math.hypot(dx, dy) > 6) hold.moved = true;
-    if (hold.moved) { yaw = hold.yaw - dx * .008; pitch = Math.max(.15, Math.min(1.3, hold.pitch + dy * .006)); main.paint(); }
-  });
-  cv.addEventListener('pointercancel', () => { hold = null; });
-  cv.addEventListener('pointerup', e => {
-    if (hold && !hold.moved) { const b = cv.getBoundingClientRect(), p = pick(e.clientX - b.left, e.clientY - b.top, +$('high').value); if (p) go(p); }
-    hold = null;
-  });
-  cv.addEventListener('keydown', e => {
-    const d = { ArrowLeft: [-.08, 0], ArrowRight: [.08, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (!d) return;
-    e.preventDefault(); const c = Math.cos(yaw), s = Math.sin(yaw); go([target[0] + d[0] * c + d[1] * s, target[1] - d[0] * s + d[1] * c, target[2]]);
-  });
-  const any = () => { const a = Math.random() * 6.28, r = RMIN + .05 + Math.random() * (RMAX - RMIN - .05), z = .1 + Math.random() * .4; $('high').value = z; $('highval').textContent = z.toFixed(2) + ' m'; go([r * Math.cos(a), r * Math.sin(a), z]); };
-  $('any').addEventListener('click', any);
-  $('high').addEventListener('input', e => { $('highval').textContent = (+e.target.value).toFixed(2) + ' m'; });
-  $('high').addEventListener('change', e => go([target[0], target[1], +e.target.value]));
-  for (const m of ['joint', 'line']) $('by' + m).addEventListener('click', () => { mode = m; for (const k of ['joint', 'line']) $('by' + k).setAttribute('aria-pressed', k === m); });
-  go([.1, .6, .3]); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { t = 1; q = plan[arm.N]; trail = plan.map(tip); main.on = false; }
+  if (world) {
+    world.onpick(e => { const p = world.pick(e, +$('high').value); if (p) go(p); });
+    cv.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); const a = Math.atan2(-world.cam.position.y, -world.cam.position.x), c = Math.cos(a), s = Math.sin(a); go([target[0] + .06 * (d[1] * c + d[0] * s), target[1] + .06 * (d[1] * s - d[0] * c), target[2]]); });
+    $('any').addEventListener('click', () => { const a = Math.random() * 6.28, r = RMIN + .05 + Math.random() * (RMAX - RMIN - .05), z = .05 + Math.random() * .35; $('high').value = z; $('highval').textContent = (z * 1000).toFixed(0) + ' mm'; go([r * Math.cos(a), r * Math.sin(a), z]); });
+    $('high').addEventListener('input', e => { $('highval').textContent = (e.target.value * 1000).toFixed(0) + ' mm'; });
+    $('high').addEventListener('change', e => go([target[0], target[1], +e.target.value]));
+    for (const m of ['joint', 'line']) $('by' + m).addEventListener('click', () => { mode = m; for (const k of ['joint', 'line']) $('by' + k).setAttribute('aria-pressed', k === m); });
+    $('frames').addEventListener('click', e => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', on); frames.forEach(f => { f.visible = on; }); world.paint(); });
+    const quiet = !world.on; go([.12, .58, .25]); if (quiet) { t = 1; q = plan[arm.N]; pose(); side.paint(); world.on = false; }
+  }
 }
