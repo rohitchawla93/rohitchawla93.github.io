@@ -25,6 +25,7 @@
     };
     return s;
   }
+  window.makeOscillator = makeOscillator;   // also used by dynamics.js
 
   // How many impacts before the motion repeats? 0 means no repeat was found.
   function period(s) {
