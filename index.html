@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rohit Chawla</title>
-<meta name="claude:search" content="Academic website of Rohit Chawla, covering nonsmooth dynamics, discontinuity mappings, vibration, robotics and structural analysis. Opens with a live impact oscillator driven from its bifurcation diagram, then equations, research figures, circuit board experiments, a live path planner, projects and papers, in blue and white.">
+<meta name="claude:search" content="Academic website of Rohit Chawla, covering nonsmooth dynamics, discontinuity mappings, vibration, robotics and structural analysis. Opens with a live impact oscillator driven from its bifurcation diagram, then equations, research figures, circuit board experiments, a live path planner, a robot arm juggling a ball that visitors can take over, projects and papers, in blue and white.">
 <meta name="description" content="Rohit Chawla, Senior Researcher in Robotic Systems and Remanufacturing at Irish Manufacturing Research. Nonlinear and nonsmooth dynamics, vibration, robotics and finite element analysis.">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -143,6 +143,27 @@
       <div><dt>Control, neural networks and AI</dt><dd>Interests in control with contact and switching, and in learning dynamics from data.</dd></div>
     </dl>
   </div>
+  <div class="juggle" id="juggle">
+    <h3>Can you juggle better than the robot?</h3>
+    <p>A bouncing ball is a hybrid system: smooth in flight, with a jump in velocity at every impact. The robot keeps it going by moving the paddle as a scaled mirror image of the ball, adding or removing a little energy at each bounce.</p>
+    <div class="controls">
+      <button type="button" id="drive" aria-pressed="false">Take control</button>
+      <button type="button" id="auto" aria-pressed="true">Let the robot play</button>
+      <button type="button" id="knock">Knock the ball</button>
+      <label>Bounciness <i>r</i> <input type="range" id="rest" min="0.6" max="0.95" step="0.01" value="0.8"> <output id="restval" for="rest">0.80</output></label>
+    </div>
+    <p id="rally"></p>
+    <div class="play">
+      <figure>
+        <canvas id="arm" tabindex="0" role="img" aria-label="A robot arm bouncing a ball on a paddle. After Take control, the arrow keys move the paddle."></canvas>
+        <figcaption id="how">Knock the ball and watch the robot bring it back, or take over yourself.</figcaption>
+      </figure>
+      <figure>
+        <canvas id="phase" role="img" aria-label="Live phase portrait of the ball: height against velocity, with a vertical jump at each impact"></canvas>
+        <figcaption>Phase portrait of the ball, computed live and shown at about half speed. Each near-vertical jump is an impact. Dashed: the period-one orbit the robot aims for.</figcaption>
+      </figure>
+    </div>
+  </div>
 </section>
 
 <section id="engineering" class="tint">
@@ -239,5 +260,6 @@
 </footer>
 <dialog id="viewer" aria-label="Enlarged figure"><button type="button" id="shut">Close</button><img alt=""></dialog>
 <script src="assets/js/main.js"></script>
+<script src="assets/js/juggler.js"></script>
 </body>
 </html>
